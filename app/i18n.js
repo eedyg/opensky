@@ -917,6 +917,46 @@ const korean = {
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
   "Choose an installed Ollama model with vision support.":
     "설치된 Ollama 모델 중 화면을 볼 수 있는 모델을 선택하세요.",
+  "Where speech becomes text": "음성이 텍스트로 변환되는 위치",
+  "Nothing leaves {computer}.": "{computer} 밖으로 나가지 않습니다.",
+  "On a speech server": "음성 서버에서",
+  "Your voice goes to a server you choose.":
+    "음성이 사용자가 선택한 서버로 전송됩니다.",
+  "Speech server": "음성 서버",
+  "Not set yet": "아직 설정되지 않음",
+  "Your voice goes to {host} to become text.":
+    "음성이 텍스트로 변환되도록 {host}(으)로 전송됩니다.",
+  "your server": "내 서버",
+  "http://192.168.50.100:8000": "http://192.168.50.100:8000",
+  "Model name": "모델 이름",
+  "Model name, like qwen3-asr-1.7b": "모델 이름(예: qwen3-asr-1.7b)",
+  "Not answering": "응답 없음",
+  "It isn’t encrypted, so others on this network could hear it.":
+    "암호화되지 않아 이 네트워크의 다른 사람이 들을 수 있습니다.",
+  "Test sends one second of silence. Nothing else leaves this computer.":
+    "테스트는 1초 분량의 무음을 전송합니다. 그 외에는 이 컴퓨터를 벗어나지 않습니다.",
+  "Use this computer": "이 컴퓨터 사용",
+  "Test again": "다시 테스트",
+  Test: "테스트",
+  "Cannot reach the speech server at {url}. Check the address and that the server is running.":
+    "{url}의 음성 서버에 연결할 수 없습니다. 주소와 서버 실행 여부를 확인하세요.",
+  "The speech server took more than {seconds} seconds.":
+    "음성 서버가 {seconds}초 이상 걸렸습니다.",
+  "This speech server doesn’t serve {model}.":
+    "이 음성 서버는 {model}을(를) 제공하지 않습니다.",
+  "The speech server refused the key.": "음성 서버가 키를 거부했습니다.",
+  "The speech server returned an unexpected answer ({status}).":
+    "음성 서버가 예상치 못한 응답({status})을 반환했습니다.",
+  "The speech server returned an unexpected answer.":
+    "음성 서버가 예상치 못한 응답을 반환했습니다.",
+  "Enter the speech model name, like qwen3-asr-1.7b.":
+    "음성 모델 이름(예: qwen3-asr-1.7b)을 입력하세요.",
+  "Choose a speech server in Settings → Voice.":
+    "설정 → 음성에서 음성 서버를 선택하세요.",
+  "Enter the speech server address first.": "먼저 음성 서버 주소를 입력하세요.",
+  "Unlock the system key store to save a key for this speech server.":
+    "이 음성 서버의 키를 저장하려면 시스템 키 저장소를 잠금 해제하세요.",
+  "Enter a key or leave it empty.": "키를 입력하거나 비워 두세요.",
 };
 
 const simplifiedChinese = {
@@ -1836,6 +1876,44 @@ const simplifiedChinese = {
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
   "Choose an installed Ollama model with vision support.":
     "请从已安装的 Ollama 模型中选择能看懂屏幕内容的模型。",
+  "Where speech becomes text": "语音在哪里转成文字",
+  "Nothing leaves {computer}.": "不会有任何内容离开{computer}。",
+  "On a speech server": "在语音服务器上",
+  "Your voice goes to a server you choose.": "你的语音会发送到你选择的服务器。",
+  "Speech server": "语音服务器",
+  "Not set yet": "尚未设置",
+  "Your voice goes to {host} to become text.":
+    "你的语音会发送到 {host} 转成文字。",
+  "your server": "你的服务器",
+  "http://192.168.50.100:8000": "http://192.168.50.100:8000",
+  "Model name": "模型名称",
+  "Model name, like qwen3-asr-1.7b": "模型名称，例如 qwen3-asr-1.7b",
+  "Not answering": "没有回应",
+  "It isn’t encrypted, so others on this network could hear it.":
+    "此地址未加密，因此此网络中的他人可能听到。",
+  "Test sends one second of silence. Nothing else leaves this computer.":
+    "测试会发送一秒静音。除此之外不会有任何内容离开这台电脑。",
+  "Use this computer": "改用这台电脑",
+  "Test again": "重新测试",
+  Test: "测试",
+  "Cannot reach the speech server at {url}. Check the address and that the server is running.":
+    "无法连接 {url} 的语音服务器。请检查地址以及服务器是否在运行。",
+  "The speech server took more than {seconds} seconds.":
+    "语音服务器用时超过 {seconds} 秒。",
+  "This speech server doesn’t serve {model}.": "此语音服务器不提供 {model}。",
+  "The speech server refused the key.": "语音服务器拒绝了该密钥。",
+  "The speech server returned an unexpected answer ({status}).":
+    "语音服务器返回了意外的回答（{status}）。",
+  "The speech server returned an unexpected answer.":
+    "语音服务器返回了意外的回答。",
+  "Enter the speech model name, like qwen3-asr-1.7b.":
+    "请输入语音模型名称，例如 qwen3-asr-1.7b。",
+  "Choose a speech server in Settings → Voice.":
+    "请在“设置 → 语音”中选择语音服务器。",
+  "Enter the speech server address first.": "请先输入语音服务器地址。",
+  "Unlock the system key store to save a key for this speech server.":
+    "请解锁系统密钥库，以便为此语音服务器保存密钥。",
+  "Enter a key or leave it empty.": "请输入密钥，或留空。",
 };
 
 const traditionalChinese = {
@@ -2756,6 +2834,44 @@ const traditionalChinese = {
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
   "Choose an installed Ollama model with vision support.":
     "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
+  "Where speech becomes text": "語音在哪裡轉成文字",
+  "Nothing leaves {computer}.": "不會有任何內容離開{computer}。",
+  "On a speech server": "在語音伺服器上",
+  "Your voice goes to a server you choose.": "你的語音會傳送到你選擇的伺服器。",
+  "Speech server": "語音伺服器",
+  "Not set yet": "尚未設定",
+  "Your voice goes to {host} to become text.":
+    "你的語音會傳送到 {host} 轉成文字。",
+  "your server": "你的伺服器",
+  "http://192.168.50.100:8000": "http://192.168.50.100:8000",
+  "Model name": "模型名稱",
+  "Model name, like qwen3-asr-1.7b": "模型名稱，例如 qwen3-asr-1.7b",
+  "Not answering": "沒有回應",
+  "It isn’t encrypted, so others on this network could hear it.":
+    "此位址未加密，因此此網路中的他人可能聽到。",
+  "Test sends one second of silence. Nothing else leaves this computer.":
+    "測試會傳送一秒靜音。除此之外不會有任何內容離開這台電腦。",
+  "Use this computer": "改用這台電腦",
+  "Test again": "重新測試",
+  Test: "測試",
+  "Cannot reach the speech server at {url}. Check the address and that the server is running.":
+    "無法連線 {url} 的語音伺服器。請檢查位址以及伺服器是否在執行。",
+  "The speech server took more than {seconds} seconds.":
+    "語音伺服器用時超過 {seconds} 秒。",
+  "This speech server doesn’t serve {model}.": "此語音伺服器不提供 {model}。",
+  "The speech server refused the key.": "語音伺服器拒絕了該金鑰。",
+  "The speech server returned an unexpected answer ({status}).":
+    "語音伺服器傳回了意外的回應（{status}）。",
+  "The speech server returned an unexpected answer.":
+    "語音伺服器傳回了意外的回應。",
+  "Enter the speech model name, like qwen3-asr-1.7b.":
+    "請輸入語音模型名稱，例如 qwen3-asr-1.7b。",
+  "Choose a speech server in Settings → Voice.":
+    "請在「設定 → 語音」中選擇語音伺服器。",
+  "Enter the speech server address first.": "請先輸入語音伺服器位址。",
+  "Unlock the system key store to save a key for this speech server.":
+    "請解鎖系統金鑰庫，以便為此語音伺服器儲存金鑰。",
+  "Enter a key or leave it empty.": "請輸入金鑰，或留空。",
 };
 
 const translations = {

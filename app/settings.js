@@ -13,6 +13,13 @@ const here = () =>
   );
 const set = async (name, value) =>
   applyPrefs(await sky.invoke("set", name, value));
+// Where speech becomes text. A chosen speech server replaces Whisper for every
+// client, so the page says so and names the address.
+const speechSource = () => (prefs.speechSource === "asr" ? "asr" : "whisper");
+const speechHost = (address) =>
+  (address || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+// What the last test of the speech server found, until its page is left.
+let speechTest = null;
 // Run something from a page and show its problem there, not over it.
 const attempt = (fn) => async (value) => {
   $("settings").querySelector(".problem")?.remove();
@@ -424,7 +431,154 @@ const pages = {
           prefs.autoListen,
           attempt((on) => set("autoListen", on)),
         ),
-      hearing(),
+      h(".lab", null, tr("Where speech becomes text")),
+      choices(
+        tr("Where speech becomes text"),
+        [
+          {
+            value: "whisper",
+            title: tr("On {computer}", { computer: here() }),
+            detail: tr("Nothing leaves {computer}.", { computer: here() }),
+            badge: tr("Suggested"),
+          },
+          {
+            value: "asr",
+            title: tr("On a speech server"),
+            detail: tr("Your voice goes to a server you choose."),
+          },
+        ],
+        speechSource(),
+        attempt((value) => set("speechSource", value)),
+      ),
+      speechSource() === "asr" &&
+        section(
+          "speech",
+          tr("Speech server"),
+          prefs.asrUrl || tr("Not set yet"),
+          { warn: !prefs.asrUrl },
+        ),
+      speechSource() === "asr"
+        ? tip(
+            tr("Your voice goes to {host} to become text.", {
+              host: speechHost(prefs.asrUrl) || tr("your server"),
+            }),
+          )
+        : hearing(),
+    ];
+  },
+  speech() {
+    const address = h("input.field", {
+      "aria-label": tr("Server address"),
+      placeholder: tr("http://192.168.50.100:8000"),
+      autocomplete: "off",
+      spellcheck: "false",
+      dir: "auto",
+      value: prefs.asrUrl || "",
+    });
+    const model = h("input.field", {
+      "aria-label": tr("Model name"),
+      placeholder: tr("Model name, like qwen3-asr-1.7b"),
+      autocomplete: "off",
+      spellcheck: "false",
+      dir: "auto",
+      value: prefs.asrModel || "",
+    });
+    // A saved key is never shown again, and never reaches this window.
+    const key = h("input.field", {
+      type: "password",
+      "aria-label": tr("Key, only if your server needs one"),
+      placeholder: tr("Key, only if your server needs one"),
+      autocomplete: "off",
+      value: "",
+    });
+    // Each field applies as soon as it is left, like every other setting.
+    const save = (name, field) =>
+      attempt(async () => {
+        const value = field.value.trim();
+        if (value === (prefs[name] || "")) return;
+        await set(name, value);
+      });
+    address.onchange = save("asrUrl", address);
+    model.onchange = save("asrModel", model);
+    key.onchange = attempt(async () => {
+      applyPrefs(await sky.invoke("asrKey", key.value.trim()));
+    });
+    const test = async () => {
+      // The fields are redrawn while the test runs, so keep what they hold.
+      const draft = {
+        url: address.value.trim(),
+        model: model.value.trim(),
+        key: key.value.trim(),
+      };
+      speechTest = { working: true };
+      applyPrefs(prefs);
+      try {
+        const result = await sky.invoke("asrTest", draft);
+        speechTest = { ok: true, ms: result?.ms };
+      } catch (error) {
+        speechTest = { ok: false, text: reason(error) };
+      }
+      applyPrefs(prefs);
+    };
+    const working = !!speechTest?.working;
+    const failed = !!speechTest && !working && !speechTest.ok;
+    const status = working
+      ? tr("Testing…")
+      : speechTest?.ok
+        ? tr("Ready")
+        : speechTest
+          ? tr("Not answering")
+          : "";
+    const open =
+      /^http:/.test(prefs.asrUrl || "") &&
+      !/^http:\/\/(localhost|127\.)/.test(prefs.asrUrl || "");
+    return [
+      h(
+        ".keyw",
+        null,
+        address,
+        status &&
+          h(
+            "span.tag",
+            null,
+            working ? null : h("i.st." + (speechTest.ok ? "ok" : "no")),
+            status,
+          ),
+      ),
+      model,
+      key,
+      safe(
+        tr("Your voice goes to {host} to become text.", {
+          host: speechHost(prefs.asrUrl) || tr("your server"),
+        }) +
+          (open
+            ? " " +
+              tr("It isn’t encrypted, so others on this network could hear it.")
+            : ""),
+        open,
+      ),
+      failed
+        ? tip(speechTest.text, "warn")
+        : tip(
+            tr(
+              "Test sends one second of silence. Nothing else leaves this computer.",
+            ),
+          ),
+      two(
+        ...(failed
+          ? [
+              btn(
+                "sec",
+                tr("Use this computer"),
+                attempt(async () => {
+                  await set("speechSource", "whisper");
+                  go("voice");
+                }),
+              ),
+              btn("pri", tr("Test again"), test),
+            ]
+          : [btn("sec", tr("Test"), test, { disabled: working })]),
+      ),
     ];
   },
   language() {
@@ -719,6 +873,7 @@ const titles = {
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
+  speech: ["Speech server", "voice"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
@@ -859,6 +1014,7 @@ const positions = new Map();
 function go(next) {
   navigation++;
   checkError = false;
+  if (next !== "speech") speechTest = null;
   stopRecording();
   const settings = $("settings");
   const from = page;
@@ -897,6 +1053,7 @@ function openSettings(next = "main") {
 function closeSettings() {
   navigation++;
   checkResults = [];
+  speechTest = null;
   stopRecording();
   $("settings").hidden = true;
   $("settings").replaceChildren();

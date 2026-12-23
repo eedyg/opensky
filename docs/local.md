@@ -83,6 +83,19 @@ Whisper can start on a short command during the pause at the end. If you keep ta
 
 [See my setup with Terra and rerun the scroll benchmark](fast-voice.md#run-the-test).
 
+## Add voice with a speech server
+
+Instead of Whisper, Opensky can turn your voice into text on a server you run yourself. It needs the OpenAI transcriptions route, `POST /v1/audio/transcriptions`, with the model named in the form.
+
+1. Open **Settings → Voice** and set **Where speech becomes text** to **On a speech server**.
+2. Open **Speech server**, enter the address (for example `http://192.168.50.100:8000`), the model name (for example `qwen3-asr-1.7b`) and a key, if the server asks for one. Press **Test**.
+
+**Test** sends one second of silence. **Ready** means the server answered. If it doesn’t, the page says why and offers **Test again** or **Use this computer**. Opensky never switches back to Whisper by itself.
+
+While this choice is on, every clip of your voice goes to that address, and the same second of silence is sent at the start of each listening session. HTTPS works anywhere. HTTP works only on this computer and on a private network, and the page marks an unencrypted address in amber. [What leaves your computer](../SECURITY.md#a-speech-server-you-chose).
+
+The server recognizes any language, so **Settings → Voice → Language** keeps working. Opensky sends the language only when the server names it, and leaves the choice to the server otherwise. Stop, built-in commands and everything else work as they do with Whisper.
+
 ## MiniCPM Live
 
 **This can’t be chosen in the new setup.** If you connected MiniCPM Live in an earlier version, it keeps working and these steps still apply. If you’d like it back in setup, [tell us how you use it](https://github.com/saadkamal/opensky/discussions).

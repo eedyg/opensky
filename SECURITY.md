@@ -59,6 +59,14 @@ The macOS and Windows apps include a Whisper server. It starts when you first us
 
 Use [trusted local servers](docs/local.md). Disable Ollama cloud features and Studio network sharing for offline use. Opensky restricts these requests to IPv4 loopback, rejects redirects and checks model metadata. The checks can catch a wrong server or model. They can’t authenticate another program running under your account. Keep other users and untrusted software away from the ports. The initial model and server downloads require internet access.
 
+### A speech server you chose
+
+**Settings → Voice → Where speech becomes text** decides who turns your voice into text. While it is **On a speech server**, every clip of microphone audio goes to the address you entered, and nowhere else. Opensky also sends one second of silence when you press **Test** and once at the start of each listening session, so it knows the server answers before you speak. A server that doesn’t answer stops voice and says why. Opensky never switches back to Whisper on its own, and never sends your sound to an AI instead.
+
+The address follows the same rule as a custom gateway: HTTPS anywhere, HTTP only on `localhost`, `127.0.0.1`, `[::1]` and private network addresses (10.x, 172.16–31.x, 192.168.x, `.local` and IPv6 local addresses). An unencrypted address on a network is marked in amber, because others on a shared network could hear the audio. Opensky rejects redirects, credentials in the URL, query strings and fragments.
+
+The server needs a model name, which goes with every clip. A key you save is encrypted, belongs to that one address and is sent as `Authorization: Bearer`. A key saved for one address is never sent to another. A refusal can repeat a short line of the server’s own message in the bar.
+
 ### While Gemini Live is listening
 
 **Sharing continues through silence.** A private notification or someone talking nearby can become part of the session. Opensky samples your selected screen at up to one frame per second and sends extra images with typed commands and the results of actions. In text-only mode, it sends images on demand.
@@ -230,6 +238,7 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 - Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](README.md#choose-a-connection).
 - On startup, Opensky keeps its provider credentials in the main process and removes variables ending in `_API_KEY` from the environment it passes to other apps. This leaves your shell unchanged. If an app needs its own key, launch it separately.
 - Both OpenRouter connections use the same key. Removing it affects both. TrustedRouter, Vercel AI Gateway, DeepSeek, Google and OpenAI each have their own key.
+- A speech server’s key is encrypted the same way and belongs to one address. It never appears in Settings, in a log or in an error message.
 - Opensky also stores how far you got in setup, your shortcut, where its icon appears and whether voice is on.
 - Opensky stores custom instructions and connection preferences in plain text in Electron’s user data directory. Keep secrets out of custom instructions.
 - To save settings, Opensky creates a temporary file named `preferences.json.<random ID>` in that directory with the same key encryption and owner-only file mode. It replaces `preferences.json` only after closing the new file. A failed save removes the temporary file. An abrupt process exit can leave a temporary copy behind.

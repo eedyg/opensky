@@ -10,8 +10,10 @@ permissions:
 jobs:
   mac:
     name: Apple silicon
-    # macos-14 is an Apple silicon machine, so the servers are built for arm64.
-    runs-on: macos-14
+    # macos-15 is an Apple silicon machine, so the servers are built for arm64.
+    # macos-14 reports "The configuration 'macos-14-arm64-us-default' is not
+    # supported" on accounts without that image.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,9 +43,10 @@ jobs:
       - name: Check both downloads and what they carry
         run: |
           version=$(node -p 'require("./package.json").version')
-          zip="dist/Opensky-$version-mac-arm64.zip"
+          arch=$(node -p 'process.arch')
+          zip="dist/Opensky-$version-mac-$arch.zip"
           test -f "$zip"
-          test -f "dist/Opensky-$version-mac-arm64.dmg"
+          test -f "dist/Opensky-$version-mac-$arch.dmg"
           unzip -l "$zip" > "$RUNNER_TEMP/files"
           grep -F 'Opensky.app/Contents/Resources/whisper/whisper-server' "$RUNNER_TEMP/files"
           grep -F 'Opensky.app/Contents/Resources/whisper/ggml-base-q5_1.bin' "$RUNNER_TEMP/files"

@@ -4297,6 +4297,18 @@
           );
         },
         voice() {
+          const server = S.set.speech === 1;
+          const host =
+            (S.set.asr || "")
+              .replace(/^https?:\/\//, "")
+              .replace(/\/.*$/, "") || "your server";
+          const tip = server
+            ? `Your voice goes to ${host} to become text.`
+            : S.ai === "ChatGPT"
+              ? ""
+              : S.live
+                ? `${S.ai} hears you directly while Live conversation is on.`
+                : `Speech is turned into text on ${here()}. The sound is never saved or sent.`;
           return page(
             "Voice",
             `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto !== false, "auto", "Start listening when Opensky opens"))}${
@@ -4312,8 +4324,58 @@
                       `Turn speech into text on ${here()}`,
                     ),
                   )
-                : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
-            }`,
+                : ""
+            }<div class="lab">Where speech becomes text</div>${pick("speech", [
+              [`On ${here()}`, `Nothing leaves ${here()}.`, "Suggested"],
+              ["On a speech server", "Your voice goes to a server you choose."],
+            ])}${
+              server
+                ? link(
+                    "Speech server",
+                    S.set.asr || "Not set yet",
+                    "",
+                    'data-pg="speech"',
+                  )
+                : ""
+            }${tip ? `<p class="tip">${tip}</p>` : ""}`,
+          );
+        },
+        speech() {
+          const address = S.set.asr || "";
+          const open =
+            /^http:/.test(address) &&
+            !/^http:\/\/(localhost|127\.)/.test(address);
+          const host =
+            address.replace(/^https?:\/\//, "").replace(/\/.*$/, "") ||
+            "your server";
+          const state = S.set.asrState;
+          return page(
+            "Speech server",
+            `<div class="keyw"><input class="key" id="u" aria-label="Server address" placeholder="http://192.168.50.100:8000" value="${address}" autocomplete="off" spellcheck="false"><span class="tag">${
+              state === "ok"
+                ? '<i class="st ok"></i>Ready'
+                : state === "off"
+                  ? '<i class="st no"></i>Not answering'
+                  : ""
+            }</span></div><input class="key" id="um" style="height:44px;margin:10px 0 0" aria-label="Model name" placeholder="Model name, like qwen3-asr-1.7b" value="${
+              S.set.asrModel || ""
+            }" autocomplete="off" spellcheck="false"><input class="key" id="uk" style="height:44px;margin:10px 0 0" type="password" aria-label="Key, only if your server needs one" placeholder="Key, only if your server needs one" autocomplete="off"><div class="safe${
+              open ? " warn" : ""
+            }">${I.pad}<span>Your voice goes to ${host} to become text.${
+              open
+                ? " It isn’t encrypted, so others on this network could hear it."
+                : ""
+            }</span></div>${
+              state === "off"
+                ? '<p class="tip warn">Your server isn’t answering. Check that it’s on and on the same network.</p>'
+                : '<p class="tip">Test sends one second of silence. Nothing else leaves this computer.</p>'
+            }<div class="two" style="padding:4px 0 8px">${
+              state === "off"
+                ? b1("Use this computer", 'data-asr="here"') +
+                  b2("Test again", 'data-asr="test"')
+                : b1("Test", 'data-asr="test"')
+            }</div>`,
+            "voice",
           );
         },
         lang() {
@@ -5199,6 +5261,14 @@
             S.model = b.querySelector("span").firstChild.textContent;
           return V.daily("settings");
         }
+        if (b.dataset.asr) {
+          if (b.dataset.asr === "test") S.set.asrState = "ok";
+          if (b.dataset.asr === "here") {
+            S.set.speech = 0;
+            S.page = "voice";
+          }
+          return V.daily("settings");
+        }
         if (b.dataset.seg) {
           const [k, v] = b.dataset.seg.split(":");
           S.set[k] = v;
@@ -5896,13 +5966,17 @@
               "settings-voice",
               "Voice",
               "On or off, the language, and where the sound goes.",
-              () => sett("voice"),
+              () => {
+                S.set.speech = 0;
+                sett("voice");
+              },
             ],
             [
               "settings-voice-chatgpt",
               "Voice heard by ChatGPT",
               "Only with ChatGPT. On Linux it starts this way.",
               () => {
+                S.set.speech = 0;
                 S.set.away = 1;
                 sett("voice");
               },
@@ -5912,8 +5986,57 @@
               "Voice with a live conversation",
               "Any other AI: one line says who hears you.",
               () => {
+                S.set.speech = 0;
                 google();
                 sett("voice");
+              },
+            ],
+            [
+              "settings-voice-speech",
+              "Voice with a speech server",
+              "Chosen, with the address saved. The row opens the server.",
+              () => {
+                S.set.speech = 1;
+                S.set.asr = "http://192.168.50.100:8000";
+                S.set.asrModel = "qwen3-asr-1.7b";
+                S.set.asrState = "ok";
+                sett("voice");
+              },
+            ],
+            [
+              "settings-voice-speech-empty",
+              "Voice with a speech server not set up",
+              "Chosen, nothing saved yet. The row says so instead of failing later.",
+              () => {
+                S.set.speech = 1;
+                S.set.asr = "";
+                S.set.asrModel = "";
+                S.set.asrState = "";
+                sett("voice");
+              },
+            ],
+            [
+              "settings-speech-server",
+              "Speech server",
+              "Address, model and an optional key, with a test that proves it.",
+              () => {
+                S.set.speech = 1;
+                S.set.asr = "http://192.168.50.100:8000";
+                S.set.asrModel = "qwen3-asr-1.7b";
+                S.set.asrState = "ok";
+                sett("speech");
+              },
+            ],
+            [
+              "settings-speech-off",
+              "Speech server not answering",
+              "Says what happened and offers the way back.",
+              () => {
+                S.set.speech = 1;
+                S.set.asr = "http://192.168.50.100:8000";
+                S.set.asrModel = "qwen3-asr-1.7b";
+                S.set.asrState = "off";
+                sett("speech");
               },
             ],
             [

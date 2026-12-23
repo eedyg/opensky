@@ -2,7 +2,7 @@
 
 # Every screen
 
-109 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+113 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -11,7 +11,7 @@
 - [The bar](#the-bar) (11)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (21)
+- [Settings](#settings) (25)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -416,6 +416,30 @@
 `settings-voice-google` · Any other AI: one line says who hears you.
 
 <img src="screens/settings-voice-google.jpg" width="500" alt="Voice with a live conversation" />
+
+### Voice with a speech server
+
+`settings-voice-speech` · Chosen, with the address saved. The row opens the server.
+
+<img src="screens/settings-voice-speech.jpg" width="500" alt="Voice with a speech server" />
+
+### Voice with a speech server not set up
+
+`settings-voice-speech-empty` · Chosen, nothing saved yet. The row says so instead of failing later.
+
+<img src="screens/settings-voice-speech-empty.jpg" width="500" alt="Voice with a speech server not set up" />
+
+### Speech server
+
+`settings-speech-server` · Address, model and an optional key, with a test that proves it.
+
+<img src="screens/settings-speech-server.jpg" width="500" alt="Speech server" />
+
+### Speech server not answering
+
+`settings-speech-off` · Says what happened and offers the way back.
+
+<img src="screens/settings-speech-off.jpg" width="500" alt="Speech server not answering" />
 
 ### Language
 

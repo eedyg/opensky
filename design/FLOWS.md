@@ -226,6 +226,7 @@ The menu shows only what works now. While Opensky is busy, **Stop** is first: `m
 flowchart LR
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-language
+  settings-voice --> settings-speech-server
   settings --> settings-ask
   settings --> settings-access --> settings-checks
   settings-checks --> settings-checks-off
@@ -243,7 +244,8 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Settings | Eight rows, each with its current value | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists. On a local server, **More models** lists and searches without loading any model. Switching checks only the new choice and keeps the previous model on failure | `settings-ai`, `settings-ai-google` |
 | Switch AI | Offers the four setup options. If an OpenRouter environment key is available, choosing its row checks the key before switching. The old AI stays connected until the new one works | `settings-switch` |
-| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
+| Voice | On or off, language, listen when opened, and where speech becomes text: on this computer or on a speech server. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google`, `settings-voice-speech`, `settings-voice-speech-empty` |
+| Speech server | Address, model and an optional key. **Test** sends one second of silence and says whether the server answered. A failure names what happened and offers **Test again** or **Use this computer** | `settings-speech-server`, `settings-speech-off` |
 | Language | Automatic, recent ones, search | `settings-language` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Check my computer runs local checks without sending input. Back returns to permissions. Closing before the test starts skips it. A failed check has help and Check again | `settings-access`, `settings-checks`, `settings-checks-off` |
@@ -266,6 +268,7 @@ Each of these says what happened, what still works and the next step. None of th
 | The plan’s limit was reached | **Use another AI** | `off-limit` |
 | ChatGPT signed them out | **Sign in** | `off-signed-out` |
 | Their server stopped answering | **Try again** or **Use another AI** | `off-server` |
+| Their speech server stopped answering | **Test again** or **Use this computer** | `settings-speech-off` |
 | Opensky couldn’t confirm an action | Gives help for the last step. **Look again** checks a model result without sending input. Local commands only offer dismissal | `off-unsure` |
 | Windows protects the window | They do one step, then **Carry on** | `off-protected` |
 

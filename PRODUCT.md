@@ -412,6 +412,7 @@ On Linux, setup checks for Whisper on this computer. It checks again when you re
 | --- | --- |
 | Only your computer | The normal way on a Mac and on Windows, with ChatGPT, any key or your own server |
 | The AI | In a live conversation. Also with ChatGPT when **Turn speech into text on this computer** is off, or with OpenRouter on Linux when the model understands speech |
+| A speech server you chose | When **Settings → Voice → Where speech becomes text** is **On a speech server**. The page names the address, and your sound goes nowhere else |
 
 **Why it feels quick.** Opensky starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
@@ -442,6 +443,8 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | **VOICE-11** | Releasing the screen after a request leaves the microphone alone, even if it’s still starting. If the cancelled request was still opening the screen, the next request can start immediately. A late screen belongs only to the cancelled request and is released. Stop releases both the screen and the microphone. |
 | **VOICE-12** | A final, standalone local voice command to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
 | **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. If that can’t be found out, the request stops and the bar says why. **Stop** and Esc never wait for that. |
+| **VOICE-14** | Speech becomes text on this computer or on a speech server somebody chose. **Settings → Voice** says which, and names the address when it isn’t this computer. A server that isn’t answering never turns into Whisper: voice stops and says why. |
+| **VOICE-15** | A speech server’s key stays encrypted on this computer, belongs to one address, and never appears in Settings, in a log or in an error. Testing a server sends one second of silence and nothing else. |
 
 ### Screens
 
@@ -455,9 +458,17 @@ When detecting the start of a local request, Opensky limits how much a short noi
 <td align="center" width="33%"><img src="design/screens/settings-language.jpg" width="280" alt="Language"><br>Language<br><code>settings-language</code></td>
 <td align="center" width="33%"><img src="design/screens/off-mic-later.jpg" width="280" alt="Microphone turned off later"><br>Microphone turned off later<br><code>off-mic-later</code></td>
 </tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-voice-speech.jpg" width="280" alt="Voice with a speech server"><br>Voice with a speech server<br><code>settings-voice-speech</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-voice-speech-empty.jpg" width="280" alt="Voice with a speech server not set up"><br>Voice with a speech server not set up<br><code>settings-voice-speech-empty</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speech-server.jpg" width="280" alt="Speech server"><br>Speech server<br><code>settings-speech-server</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-speech-off.jpg" width="280" alt="Speech server not answering"><br>Speech server not answering<br><code>settings-speech-off</code></td>
+</tr>
 </table>
 
-**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
+**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. [asr.js](app/asr.js) talks to a speech server somebody chose, and [speech-source.js](app/speech-source.js) picks between them and keeps that server’s key. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js), [asr](test/asr.test.js), [speech source](test/speech-source.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
 
 ## Built-in commands
 

@@ -183,3 +183,96 @@ test("the English hint has no commands in it and never affects another language"
     "",
   );
 });
+
+test("a remote speech server answers transcribe, ready and the preview estimate", async (t) => {
+  const { RemoteAsr } = require("../app/asr");
+  const {
+    useRemoteAsr,
+    ready,
+    canPreviewSpeech,
+  } = require("../app/local-services");
+  const calls = [];
+  const request = async (url, init) => {
+    calls.push({ url, init });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ text: " Scroll down. " }),
+    };
+  };
+  const asr = new RemoteAsr({
+    baseUrl: "http://192.168.50.100:8000",
+    model: "qwen3-asr-1.7b",
+    request,
+  });
+  useRemoteAsr(asr);
+  t.after(() => useRemoteAsr(null));
+  assert.equal(
+    await transcribe(wav, fetch, new AbortController().signal, "en"),
+    "Scroll down",
+  );
+  assert.equal(
+    calls[0].url,
+    "http://192.168.50.100:8000/v1/audio/transcriptions",
+  );
+  assert.equal(calls[0].init.body.get("model"), "qwen3-asr-1.7b");
+  await ready("whisper", fetch);
+  assert.equal(calls.length, 2, "ready probes the remote server");
+  assert.equal(typeof asr.inferenceMs, "number");
+  assert.equal(canPreviewSpeech(asr.inferenceMs + 1000), true);
+  assert.equal(canPreviewSpeech(0), false);
+});
+
+test("a remote speech server never falls back to a packaged Whisper", async (t) => {
+  const { RemoteAsr, AsrUnavailable } = require("../app/asr");
+  const {
+    useRemoteAsr,
+    usePackagedWhisper,
+    ready,
+  } = require("../app/local-services");
+  let packaged = 0;
+  usePackagedWhisper({
+    incomplete: false,
+    inferenceMs: 1,
+    start: async () => {
+      packaged++;
+      return "http://127.0.0.1:1/secret";
+    },
+  });
+  useRemoteAsr(
+    new RemoteAsr({
+      baseUrl: "http://192.168.50.100:8000",
+      model: "qwen3-asr-1.7b",
+      request: async () => {
+        throw TypeError("fetch failed");
+      },
+    }),
+  );
+  t.after(() => {
+    useRemoteAsr(null);
+    usePackagedWhisper(null);
+  });
+  await assert.rejects(
+    () => transcribe(wav, fetch, new AbortController().signal, "en"),
+    AsrUnavailable,
+  );
+  await assert.rejects(() => ready("whisper", fetch), AsrUnavailable);
+  assert.equal(packaged, 0);
+});
+
+test("without a remote server the local Whisper path is untouched", async () => {
+  const { useRemoteAsr } = require("../app/local-services");
+  useRemoteAsr(null);
+  let seen;
+  const text = await transcribe(
+    wav,
+    async (url, init) => {
+      seen = { url, init };
+      return ok({ text: "Scroll down" });
+    },
+    new AbortController().signal,
+    "en",
+  );
+  assert.equal(text, "Scroll down");
+  assert.match(seen.url, /^http:\/\/127\.0\.0\.1:\d+\/inference$/);
+});

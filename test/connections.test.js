@@ -527,3 +527,36 @@ test("one setting changes at a time and unknown values are refused", () => {
   ])
     assert.throws(() => setOption(config, name, value));
 });
+
+test("the speech source settings only accept what a speech server can use", () => {
+  const config = { speechSource: "whisper" };
+  assert.deepEqual(setOption(config, "speechSource", "asr"), {
+    speechSource: "asr",
+  });
+  assert.equal(
+    setOption({}, "asrUrl", "http://192.168.50.100:8000").asrUrl,
+    "http://192.168.50.100:8000",
+  );
+  assert.equal(
+    setOption({}, "asrModel", "qwen3-asr-1.7b").asrModel,
+    "qwen3-asr-1.7b",
+  );
+  for (const [name, value] of [
+    ["speechSource", "Asr"],
+    ["speechSource", true],
+    ["asrUrl", "http://asr.example.com"],
+    ["asrUrl", "https://user:pass@asr.example.com"],
+    ["asrUrl", ""],
+    ["asrUrl", 7],
+    ["asrModel", ""],
+    ["asrModel", 7],
+    // A key is never a setting. It has its own way in.
+    ["asrKey", "sk-1"],
+    ["asrSecret", "x"],
+  ])
+    assert.throws(
+      () => setOption(config, name, value),
+      undefined,
+      name + "=" + String(value),
+    );
+});

@@ -67,9 +67,17 @@ const {
   transcribe,
   endpoint,
   usePackagedWhisper,
+  useRemoteAsr,
   WhisperUnavailable,
 } = require("./local-services");
 const { WhisperServer } = require("./whisper");
+const { RemoteAsr, AsrUnavailable, asrBaseUrl } = require("./asr");
+const {
+  whisperOnly,
+  speechBackend,
+  readAsrKey,
+  saveAsrKey,
+} = require("./speech-source");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
 const { OpenAI, Google } = require("./openai");
@@ -643,7 +651,8 @@ function reviewMode() {
 // speech server here, people click or use the keys. It never goes to an AI.
 let answer, answered;
 async function canHearAnswer(signal) {
-  if (!voice || !whisperLanguage(config.language)) return false;
+  if (!voice || (whisperOnly(config) && !whisperLanguage(config.language)))
+    return false;
   return Promise.race([
     ready("whisper", fetch, signal).then(
       () => true,
@@ -831,6 +840,8 @@ function change(name, value) {
     refreshSettings();
     return settings();
   }
+  // Keep the address as a base, so the route is added in exactly one place.
+  if (name === "asrUrl") value = asrBaseUrl(value);
   const next = setOption(config, name, value);
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
@@ -848,9 +859,14 @@ function change(name, value) {
       "voice",
       "shareControls",
       "oneWindow",
+      "speechSource",
+      "asrUrl",
+      "asrModel",
     ].includes(name)
   )
     stop();
+  // Where speech becomes text changed, so the next session uses it.
+  if (["speechSource", "asrUrl", "asrModel"].includes(name)) applySpeech();
   refreshSettings();
   return settings();
 }
@@ -904,10 +920,16 @@ function settings() {
     startedAtLogin,
     voice: config.voice !== false,
     autoListen: listensOnOpen(config, {
-      voiceHere: !!whisper,
+      voiceHere: !!whisper || !whisperOnly(config),
       direct: hearsDirectly(),
     }),
     packagedVoice: !!whisper,
+    // Which speech server turns sound into text, and where it is. The key
+    // itself never leaves the main process.
+    speechSource: whisperOnly(config) ? "whisper" : "asr",
+    asrUrl: config.asrUrl || "",
+    asrModel: config.asrModel || "",
+    asrKeySet: !!readAsrKey(config, safeStorage),
     onboarded: !!config.onboarded,
     setupStep: config.setupStep || "",
     platform: process.platform,
@@ -967,6 +989,36 @@ handle("openLink", (address) => {
   return shell.openExternal(url.href);
 });
 handle("openSetup", (step) => setup.open(step));
+// Where speech becomes text. A chosen server replaces Whisper for every
+// client, and nothing falls back to it.
+function applySpeech() {
+  useRemoteAsr(speechBackend(config, { key: readAsrKey(config, safeStorage) }));
+}
+handle("asrKey", (key) => {
+  if (typeof key !== "string") throw Error("Enter a key or leave it empty.");
+  write(saveAsrKey(config, key, safeStorage));
+  applySpeech();
+  stop();
+  refreshSettings();
+  return settings();
+});
+// Proves a draft before it is saved, and says why it failed.
+handle("asrTest", async (draft) => {
+  const backend = new RemoteAsr({
+    baseUrl: typeof draft?.url === "string" ? draft.url : config.asrUrl,
+    model: typeof draft?.model === "string" ? draft.model : config.asrModel,
+    key:
+      typeof draft?.key === "string" && draft.key
+        ? draft.key.trim()
+        : readAsrKey(config, safeStorage),
+  });
+  try {
+    await backend.ready();
+  } catch (error) {
+    throw error.text ? Error(tr(error.text, error.values)) : error;
+  }
+  return { ms: Math.round(backend.inferenceMs ?? 0) };
+});
 // Setup reports where it is. Once somebody reaches the practice, Opensky is
 // ready to use, so closing the window there doesn't start it over next time.
 const onboard = (next) => ({
@@ -987,7 +1039,9 @@ handle("setup", async (action, value) => {
   if (action === "helper" && ["ctl", "scr"].includes(value))
     return setup.showHelper(value);
   if (action === "listen") {
-    if (!whisperLanguage(config.language)) throw Error("Typing only.");
+    // A chosen speech server recognizes any language itself.
+    if (whisperOnly(config) && !whisperLanguage(config.language))
+      throw Error("Typing only.");
     return setup.startTrial(
       (signal) => ready("whisper", fetch, signal),
       (trialId) => {
@@ -3402,7 +3456,11 @@ async function startListening(requested, automatic) {
     setup.open("ai");
     return;
   }
-  if (!hearsDirectly() && !whisperLanguage(config.language))
+  if (
+    !hearsDirectly() &&
+    whisperOnly(config) &&
+    !whisperLanguage(config.language)
+  )
     throw Error(
       "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );
@@ -3434,11 +3492,15 @@ async function startListening(requested, automatic) {
       if (requested !== epoch) return;
       // The voice handler reports other failures only while this request is
       // current. Stopping here would make the failure look like a cancellation.
-      if (!(error instanceof WhisperUnavailable)) throw error;
+      const server = error instanceof AsrUnavailable;
+      if (!server && !(error instanceof WhisperUnavailable)) throw error;
       stop();
       end("notice", {
         title: tr("Voice couldn’t start"),
-        text: tr(error.text, { url: endpoint("whisper") }),
+        text: tr(
+          error.text,
+          server ? error.values : { url: endpoint("whisper") },
+        ),
         left: { label: tr("Type instead"), act: "dismiss" },
         right: { label: tr("Try again"), act: "listen" },
       });
@@ -4097,6 +4159,7 @@ else
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
+    applySpeech();
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
       if (waylandOnly || req.frame !== bar.webContents.mainFrame)
         return callback(null);

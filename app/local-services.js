@@ -17,9 +17,16 @@ let packaged = null;
 function usePackagedWhisper(server) {
   packaged = server;
 }
+// A speech server somebody chose themselves. While it is set it replaces both
+// Whisper paths, and nothing falls back to them: a failure stays a failure.
+let remote = null;
+function useRemoteAsr(server) {
+  remote = server;
+}
 function canPreviewSpeech(intervalMs) {
   // The packaged server transcribes silence at startup. Use its time until
   // a real clip gives us a better estimate. Keep neither clip.
+  if (remote) return (remote.inferenceMs ?? 0) < intervalMs;
   return (packaged?.inferenceMs ?? 0) < intervalMs;
 }
 class WhisperUnavailable extends Error {
@@ -102,6 +109,8 @@ async function verifyOllama(model, request = fetch, signal) {
     throw Error("Choose an installed Ollama model with vision support.");
 }
 async function ready(name, request = fetch, signal) {
+  // It proves its own route, model and key. The reason travels as it is.
+  if (name === "whisper" && remote) return remote.ready(signal);
   if (name === "whisper" && packaged) {
     // Never look for another speech server when this installation is damaged.
     if (packaged.incomplete)
@@ -259,6 +268,7 @@ function speechWindow(audio) {
   if (positions < 1500) return String(positions);
 }
 async function transcribe(wav, request, signal, language, tr) {
+  if (remote) return remote.transcribe(wav, signal, language);
   const token = whisperLanguage(language);
   if (!token)
     throw Error(
@@ -335,6 +345,7 @@ async function transcribe(wav, request, signal, language, tr) {
 module.exports = {
   WhisperUnavailable,
   usePackagedWhisper,
+  useRemoteAsr,
   canPreviewSpeech,
   studioId,
   endpoint,

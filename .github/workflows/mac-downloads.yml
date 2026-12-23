@@ -1,0 +1,60 @@
+name: Build Mac downloads
+
+# Nothing runs by itself. Start it from the Actions tab, on the branch you want.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Apple silicon
+    # macos-14 is an Apple silicon machine, so the servers are built for arm64.
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: node scripts/check-lockfile.js
+      # electron-builder fetches the Electron it packages, so no install script
+      # has to run here.
+      - run: npm ci --ignore-scripts
+      - name: Make sure CMake is there
+        run: command -v cmake || brew install cmake
+      # Compiles the speech and local model servers for this machine and
+      # fetches the speech model, checking its SHA-256.
+      - name: Build the servers
+        run: npm run servers
+      - name: Package the app
+        env:
+          # The runner has no certificate, so this build is unsigned. To sign
+          # it, add CSC_LINK and CSC_KEY_PASSWORD as repository secrets and
+          # remove this line.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist -- --publish never
+      - name: Check both downloads and what they carry
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          zip="dist/Opensky-$version-mac-arm64.zip"
+          test -f "$zip"
+          test -f "dist/Opensky-$version-mac-arm64.dmg"
+          unzip -l "$zip" > "$RUNNER_TEMP/files"
+          grep -F 'Opensky.app/Contents/Resources/whisper/whisper-server' "$RUNNER_TEMP/files"
+          grep -F 'Opensky.app/Contents/Resources/whisper/ggml-base-q5_1.bin' "$RUNNER_TEMP/files"
+          grep -F 'Opensky.app/Contents/Resources/llama/llama-server' "$RUNNER_TEMP/files"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-arm64
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/latest-mac.yml
